@@ -1,0 +1,31 @@
+[Unit]
+Description=Cravattino website
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cravattino
+Group=cravattino
+WorkingDirectory=/opt/cravattino
+ExecStart=/usr/bin/node --env-file=/opt/cravattino/.env server.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/cravattino/storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

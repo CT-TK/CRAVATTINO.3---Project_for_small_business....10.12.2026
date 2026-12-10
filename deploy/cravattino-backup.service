@@ -1,0 +1,8 @@
+[Unit]
+Description=Cravattino encrypted backup
+[Service]
+Type=oneshot
+User=cravattino
+WorkingDirectory=/opt/cravattino
+ExecStart=/usr/bin/node --env-file=/opt/cravattino/.env scripts/backup.js backup
+UMask=0077
