@@ -1,7 +1,8 @@
 import express from 'express';
 import path from 'node:path';
 import { config } from './config.js';
-import { openDb } from './db.js';
+import { openDb, getDb, audit } from './db.js';
+import { hashPassword } from './security.js';
 import { seedCatalog } from './catalog.js';
 import { securityHeaders, permissionsPolicy, visitor, limits, errorHandler } from './middleware.js';
 import { publicRouter } from './routes/public.js';
@@ -11,6 +12,12 @@ import { adminRouter } from './routes/admin.js';
 export function createApp() {
   openDb();
   seedCatalog({ withSamples: process.env.SEED_SAMPLES !== '0' });
+  const email = String(process.env.INITIAL_ADMIN_EMAIL || '').trim().toLowerCase();
+  const pw = String(process.env.INITIAL_ADMIN_PASSWORD || '');
+  if (email && pw.length >= 12 && !getDb().prepare('SELECT 1 FROM admin_users LIMIT 1').get()) {
+    const id = getDb().prepare("INSERT INTO admin_users (email, name, role, password_hash, must_change_password) VALUES (?, 'Owner', 'admin', ?, 1)").run(email, hashPassword(pw)).lastInsertRowid;
+    audit(null, 'initial_admin_created', 'admin_user', id, { email });
+  }
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);

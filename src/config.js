@@ -26,14 +26,15 @@ export const config = {
   port: Number(env.PORT || 3000),
   host: env.HOST || '127.0.0.1',
   publicUrl: (env.PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, ''),
-  trustProxy: env.TRUST_PROXY || (isProd ? 'loopback' : false),
+  trustProxy: /^\d+$/.test(env.TRUST_PROXY || '') ? Number(env.TRUST_PROXY) : (env.TRUST_PROXY || (isProd ? 'loopback' : false)),
   dbFile: path.resolve(root, env.DB_FILE || 'storage/cravattino.db'),
   storageDir: path.resolve(root, env.STORAGE_DIR || 'storage/files'),
   sessionSecret: secret('SESSION_SECRET'),
   dataKey: (() => {
     const k = env.DATA_ENCRYPTION_KEY;
     if (k && /^[0-9a-f]{64}$/i.test(k)) return Buffer.from(k, 'hex');
-    if (isProd) throw new Error('DATA_ENCRYPTION_KEY must be 64 hex characters (openssl rand -hex 32).');
+    if (k && k.length >= 32) return crypto.createHash('sha256').update(k).digest();
+    if (isProd) throw new Error('DATA_ENCRYPTION_KEY must be at least 32 characters.');
     return crypto.createHash('sha256').update('dev-only-' + crypto.randomBytes(16).toString('hex')).digest();
   })(),
   adminPath: adminPath(),
